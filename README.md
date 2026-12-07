@@ -11,6 +11,7 @@ python scaffold.py
 ## Steps
 
 - [x] **1.** drop_units
+- [x] **2.** DropoutMLP
 
 ---
 

@@ -336,3 +336,56 @@ def squared_error_gap(model, x, target):
 
     return mean_squared_error, avg_subnet_squared_error
 
+# Step 7 - max_norm_
+def max_norm_(model, l=15.0):
+    """
+    Apply the max-norm constraint to the incoming weights of every
+    hidden unit, excluding the final output layer.
+
+    Each row of a hidden layer's weight matrix represents the
+    incoming weight vector of one hidden unit.
+
+    If a row's squared L2 norm exceeds l, scale that row so that
+    its squared norm becomes exactly l, preserving its direction.
+
+    The operation modifies the model's weights in place without
+    recording the changes for automatic differentiation.
+
+    Args:
+        model (DropoutMLP): Neural network whose weights are constrained.
+        l (float): Maximum allowed squared L2 norm for each hidden
+            unit's incoming weight vector. Defaults to 15.0.
+
+    Returns:
+        DropoutMLP: The same model with constrained hidden-layer weights.
+    """
+
+    # Disable gradient tracking during the in-place weight updates.
+    with torch.no_grad():
+
+        # Apply max-norm only to hidden layers, excluding the output layer.
+        for layer in model.layers[:-1]:
+
+            # Calculate the squared L2 norm of each incoming weight row.
+            squared_norms = layer.weight.pow(2).sum(dim=1)
+
+            # Find rows whose squared norm exceeds the specified bound.
+            over_limit = squared_norms > l
+
+            # Scale only the rows that exceed the maximum norm.
+            if over_limit.any():
+
+                # Calculate the factor required to reduce each selected
+                # row's squared norm to exactly l.
+                scale = torch.sqrt(
+                    l / squared_norms[over_limit]
+                )
+
+                # Explicitly assign the scaled rows back to the original
+                # weight matrix. Advanced indexing otherwise returns a copy.
+                layer.weight[over_limit] = (
+                    layer.weight[over_limit] * scale.unsqueeze(1)
+                )
+
+    return model
+

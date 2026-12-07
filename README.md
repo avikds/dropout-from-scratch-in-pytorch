@@ -16,6 +16,7 @@ python scaffold.py
 - [x] **4.** subnet_outputs
 - [x] **5.** geometric_mean
 - [x] **6.** log_prob_gap
+- [x] **7.** max_norm_
 
 ---
 

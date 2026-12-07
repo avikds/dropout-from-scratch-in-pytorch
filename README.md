@@ -21,6 +21,7 @@ python scaffold.py
 - [x] **9.** momentum_step_
 - [x] **10.** train_dropout_net
 - [x] **11.** count_errors
+- [x] **12.** sampled_average_errors
 
 ---
 

@@ -615,3 +615,80 @@ def count_errors(model, X, y):
 
     return int(errors)
 
+# Step 12 - sampled_average_errors
+def sampled_average_errors(model, X, y, n_samples=100, seed=0):
+    """
+    Count classification errors using the average predictions
+    of multiple randomly sampled dropout networks.
+
+    Each forward pass samples a new dropout configuration.
+    The softmax probabilities from all sampled networks are
+    averaged before making the final predictions.
+
+    The model's original training/evaluation mode is restored
+    after inference.
+
+    Args:
+        model (DropoutMLP): Trained neural network.
+        X (torch.Tensor): Input examples of shape (B, d).
+        y (torch.Tensor): Ground-truth class labels of shape (B,).
+        n_samples (int): Number of dropout networks to sample.
+            Defaults to 100.
+        seed (int): Random seed for reproducible sampling.
+            Defaults to 0.
+
+    Returns:
+        int: Number of incorrectly classified examples.
+    """
+
+    if n_samples <= 0:
+        raise ValueError("n_samples must be a positive integer.")
+
+    # Create a seeded generator for reproducible dropout sampling.
+    g = torch.Generator().manual_seed(seed)
+
+    # Save the model's original training/evaluation mode.
+    original_mode = model.training
+
+    try:
+        # Enable dropout so every forward pass samples new masks.
+        model.train()
+
+        # Accumulate predicted probabilities without computing gradients.
+        with torch.no_grad():
+
+            probability_sum = None
+
+            # Sample multiple dropout networks and average their predictions.
+            for _ in range(n_samples):
+
+                # Forward pass through a randomly sampled dropout network.
+                logits = model(X, generator=g)
+
+                # Convert logits into class probabilities.
+                probabilities = F.softmax(logits, dim=1)
+
+                # Accumulate the probabilities from each sampled network.
+                if probability_sum is None:
+                    probability_sum = probabilities.clone()
+                else:
+                    probability_sum += probabilities
+
+            # Calculate the average class probabilities.
+            average_probabilities = probability_sum / n_samples
+
+            # Select the class with the highest average probability.
+            predictions = average_probabilities.argmax(dim=1)
+
+            # Ensure target labels match the prediction device and shape.
+            targets = y.reshape(-1).to(average_probabilities.device)
+
+            # Count incorrectly classified examples.
+            errors = (predictions != targets).sum().item()
+
+    finally:
+        # Restore the model's original training/evaluation mode.
+        model.train(original_mode)
+
+    return int(errors)
+

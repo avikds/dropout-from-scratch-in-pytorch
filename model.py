@@ -154,3 +154,56 @@ def mean_network(model):
 
     return mean_model
 
+# Step 4 - subnet_outputs
+def subnet_outputs(model, x):
+    """
+    Enumerate the outputs of all possible dropout subnetworks
+    of a one-hidden-layer DropoutMLP.
+
+    Each subnetwork is represented by an integer s in the range
+    [0, 2**N - 1]. Hidden unit j is kept when bit j of s is 1.
+
+    Inputs are always retained. Only hidden units are dropped,
+    and no rescaling is applied.
+
+    Args:
+        model (DropoutMLP): Network with exactly one hidden layer.
+        x (torch.Tensor): Input batch of shape (B, d).
+
+    Returns:
+        torch.Tensor: Stacked outputs of shape (2**N, B, k),
+                      ordered by subnetwork integer s.
+    """
+
+    # Compute hidden activations once using the first layer and ReLU.
+    h = torch.relu(model.layers[0](x))
+
+    # Determine the number of hidden units.
+    N = h.shape[1]
+
+    # Store the outputs of all possible dropout subnetworks.
+    outputs = []
+
+    # Enumerate all 2**N possible hidden-unit configurations.
+    for s in range(2**N):
+
+        # Construct a binary mask for the current subnetwork.
+        # Hidden unit j is retained when bit j of s is 1.
+        mask = torch.tensor(
+            [(s >> j) & 1 for j in range(N)],
+            dtype=h.dtype,
+            device=h.device
+        )
+
+        # Apply the mask without rescaling the remaining activations.
+        masked_h = h * mask
+
+        # Compute the output of the current subnetwork.
+        output = model.layers[1](masked_h)
+
+        # Store the output.
+        outputs.append(output)
+
+    # Stack all subnetwork outputs along a new first dimension.
+    return torch.stack(outputs, dim=0)
+

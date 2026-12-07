@@ -428,3 +428,37 @@ def paper_schedule(epoch, eps0=10.0, f=0.998, p_i=0.5, p_f=0.99, T=500):
 
     return float(lr), float(momentum)
 
+# Step 9 - momentum_step_
+def momentum_step_(params, velocities, lr, momentum):
+    """
+    Perform one in-place update using the paper's momentum method.
+
+    The velocity is updated using the previous velocity and the
+    current minibatch gradient. The parameter is then updated
+    by adding the new velocity.
+
+    Args:
+        params (list): Model parameter tensors with computed gradients.
+        velocities (list): Previous update tensors, matching the
+            shapes of the corresponding parameters.
+        lr (float): Current learning rate.
+        momentum (float): Current momentum coefficient.
+
+    Returns:
+        None
+    """
+
+    # Parameter and velocity updates should not be tracked by autograd.
+    with torch.no_grad():
+
+        for w, v in zip(params, velocities):
+
+            # Update the velocity using momentum and the minibatch gradient.
+            v.mul_(momentum).add_(
+                w.grad,
+                alpha=-(1.0 - momentum) * lr
+            )
+
+            # Update the parameter using the new velocity.
+            w.add_(v)
+

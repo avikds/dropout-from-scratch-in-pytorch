@@ -18,6 +18,7 @@ python scaffold.py
 - [x] **6.** log_prob_gap
 - [x] **7.** max_norm_
 - [x] **8.** paper_schedule
+- [x] **9.** momentum_step_
 
 ---
 

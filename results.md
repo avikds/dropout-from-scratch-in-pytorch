@@ -18,9 +18,6 @@ MNIST: 2000 training images, 10000 test images
     average of 100 sampled dropout networks: 650
 
 [4] 3 epochs at a starting learning rate of 30, no dropout: largest squared length of a hidden unit's incoming weights
-C:\Avik's Personal Folder\deep-ml-project\scaffold.py:79: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
-Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
-  biggest = max(float((layer.weight ** 2).sum(dim=1).max()) for layer in net.layers[:-1])
     no constraint     3.96e+17
     max-norm, l = 15  15
 ```

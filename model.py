@@ -235,3 +235,104 @@ def geometric_mean(log_probs):
     # Normalize the geometric mean using softmax over classes.
     return torch.softmax(mean_log_probs, dim=-1)
 
+# Step 6 - log_prob_gap
+import torch.nn.functional as F
+
+
+def log_prob_gap(model, x, y):
+    """
+    Compare the correct-class log probabilities of the mean network
+    and all possible dropout subnetworks.
+
+    Args:
+        model (DropoutMLP): One-hidden-layer dropout network.
+        x (torch.Tensor): Input batch of shape (B, d).
+        y (torch.Tensor): Ground-truth class labels of shape (B,).
+
+    Returns:
+        tuple:
+            mean_log_prob (torch.Tensor): Correct-class log probabilities
+                from the mean network, shape (B,).
+            avg_subnet_log_prob (torch.Tensor): Average correct-class
+                log probabilities across all dropout networks, shape (B,).
+    """
+
+    # Evaluate the mean network with all hidden units present.
+    mean_model = mean_network(model)
+    mean_logits = mean_model(x)
+
+    # Calculate log probabilities and select the correct class.
+    mean_log_probs = F.log_softmax(mean_logits, dim=-1)
+    y = y.to(device=mean_logits.device, dtype=torch.long).reshape(-1)
+
+    mean_correct_log_prob = mean_log_probs.gather(
+        dim=1,
+        index=y.unsqueeze(1)
+    ).squeeze(1)
+
+    # Enumerate the outputs of all possible dropout subnetworks.
+    all_logits = subnet_outputs(model, x)
+
+    # Calculate log probabilities for every subnetwork.
+    all_log_probs = F.log_softmax(all_logits, dim=-1)
+
+    # Expand the target labels to match the subnetwork dimension.
+    expanded_y = y.view(1, -1, 1).expand(
+        all_log_probs.shape[0], -1, 1
+    )
+
+    # Extract the correct-class log probability from each subnetwork.
+    subnet_correct_log_probs = all_log_probs.gather(
+        dim=2,
+        index=expanded_y
+    ).squeeze(2)
+
+    # Average the correct-class log probabilities across all subnetworks.
+    avg_subnet_log_prob = subnet_correct_log_probs.mean(dim=0)
+
+    return mean_correct_log_prob, avg_subnet_log_prob
+
+
+def squared_error_gap(model, x, target):
+    """
+    Compare the squared errors of the mean network and all possible
+    dropout subnetworks.
+
+    The squared errors are summed over output units for each example.
+    The errors of individual dropout subnetworks are then averaged.
+
+    Args:
+        model (DropoutMLP): One-hidden-layer dropout network.
+        x (torch.Tensor): Input batch of shape (B, d).
+        target (torch.Tensor): Regression targets of shape (B, k).
+
+    Returns:
+        tuple:
+            mean_squared_error (torch.Tensor): Squared error of the
+                mean network, shape (B,).
+            avg_subnet_squared_error (torch.Tensor): Average squared
+                error across all dropout subnetworks, shape (B,).
+    """
+
+    # Obtain predictions from the mean network.
+    mean_model = mean_network(model)
+    mean_prediction = mean_model(x)
+
+    # Calculate squared error, summed over output units.
+    mean_squared_error = (
+        (mean_prediction - target) ** 2
+    ).sum(dim=-1)
+
+    # Enumerate predictions from all dropout subnetworks.
+    all_predictions = subnet_outputs(model, x)
+
+    # Calculate squared error for every subnetwork and example.
+    subnet_squared_errors = (
+        (all_predictions - target.unsqueeze(0)) ** 2
+    ).sum(dim=-1)
+
+    # Average squared errors across all dropout subnetworks.
+    avg_subnet_squared_error = subnet_squared_errors.mean(dim=0)
+
+    return mean_squared_error, avg_subnet_squared_error
+

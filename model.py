@@ -577,3 +577,41 @@ def train_dropout_net(
 
     return epoch_losses
 
+# Step 11 - count_errors
+def count_errors(model, X, y):
+    """
+    Count the number of incorrectly classified examples using
+    the mean network of a trained DropoutMLP.
+
+    The mean network is evaluated without gradient computation.
+    The original model remains unchanged, including its training mode.
+
+    Args:
+        model (DropoutMLP): Trained neural network.
+        X (torch.Tensor): Input examples of shape (B, d).
+        y (torch.Tensor): Ground-truth class labels of shape (B,).
+
+    Returns:
+        int: Number of incorrectly classified examples.
+    """
+
+    # Create the test-time mean network without modifying the original.
+    mean_model = mean_network(model)
+
+    # Perform inference without tracking gradients.
+    with torch.no_grad():
+
+        # Obtain logits from the mean network.
+        logits = mean_model(X)
+
+        # Select the class with the highest logit for each example.
+        predictions = logits.argmax(dim=1)
+
+        # Ensure target labels have the correct shape and device.
+        targets = y.reshape(-1).to(logits.device)
+
+        # Count the number of incorrect predictions.
+        errors = (predictions != targets).sum().item()
+
+    return int(errors)
+

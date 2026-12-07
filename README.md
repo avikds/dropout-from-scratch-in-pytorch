@@ -14,6 +14,7 @@ python scaffold.py
 - [x] **2.** DropoutMLP
 - [x] **3.** mean_network
 - [x] **4.** subnet_outputs
+- [x] **5.** geometric_mean
 
 ---
 

@@ -207,3 +207,31 @@ def subnet_outputs(model, x):
     # Stack all subnetwork outputs along a new first dimension.
     return torch.stack(outputs, dim=0)
 
+# Step 5 - geometric_mean
+def geometric_mean(log_probs):
+    """
+    Compute the normalized geometric mean of multiple predicted
+    probability distributions.
+
+    The geometric mean is calculated in log space by averaging
+    the log probabilities across models, followed by softmax
+    normalization across the class dimension.
+
+    Args:
+        log_probs (torch.Tensor): Log probabilities with shape
+            (M, B, k), where:
+                M = number of models,
+                B = number of examples,
+                k = number of classes.
+
+    Returns:
+        torch.Tensor: Normalized geometric mean probabilities
+            with shape (B, k). Each row sums to 1.
+    """
+
+    # Average log probabilities across all models.
+    mean_log_probs = log_probs.mean(dim=0)
+
+    # Normalize the geometric mean using softmax over classes.
+    return torch.softmax(mean_log_probs, dim=-1)
+

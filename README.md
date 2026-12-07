@@ -12,6 +12,7 @@ python scaffold.py
 
 - [x] **1.** drop_units
 - [x] **2.** DropoutMLP
+- [x] **3.** mean_network
 
 ---
 

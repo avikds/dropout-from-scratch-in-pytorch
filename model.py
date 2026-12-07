@@ -108,3 +108,49 @@ class DropoutMLP(nn.Module):
 
         return x
 
+# Step 3 - mean_network
+import copy
+
+
+def mean_network(model):
+    """
+    Create the paper's test-time mean network from a trained DropoutMLP.
+
+    A deep copy is created so that the original model remains unchanged.
+    Each layer's weights are multiplied by the keep probability of the
+    units feeding into that layer.
+
+    The first layer uses the input keep probability (1 - p_input).
+    All subsequent layers use the hidden-unit keep probability
+    (1 - p_hidden).
+
+    Biases remain unchanged, and the resulting network is placed
+    in evaluation mode.
+
+    Args:
+        model (DropoutMLP): Trained neural network with dropout.
+
+    Returns:
+        DropoutMLP: Deep-copied mean network in evaluation mode.
+    """
+
+    # Create a deep copy to preserve the original model.
+    mean_model = copy.deepcopy(model)
+
+    # Scale each layer's weights according to the keep probability
+    # of the units providing its inputs.
+    with torch.no_grad():
+        for i, layer in enumerate(mean_model.layers):
+
+            if i == 0:
+                keep_probability = 1.0 - model.p_input
+            else:
+                keep_probability = 1.0 - model.p_hidden
+
+            layer.weight.mul_(keep_probability)
+
+    # Disable dropout by switching the copied model to evaluation mode.
+    mean_model.eval()
+
+    return mean_model
+

@@ -389,3 +389,42 @@ def max_norm_(model, l=15.0):
 
     return model
 
+# Step 8 - paper_schedule
+def paper_schedule(epoch, eps0=10.0, f=0.998, p_i=0.5, p_f=0.99, T=500):
+    """
+    Calculate the learning rate and momentum for a given training epoch.
+
+    The learning rate decays exponentially after every epoch, while
+    momentum increases linearly from p_i to p_f over the first T epochs.
+
+    After epoch T, momentum remains fixed at p_f.
+
+    Args:
+        epoch (int): Current training epoch, starting from 0.
+        eps0 (float): Initial learning rate. Defaults to 10.0.
+        f (float): Learning-rate decay factor. Defaults to 0.998.
+        p_i (float): Initial momentum. Defaults to 0.5.
+        p_f (float): Final momentum. Defaults to 0.99.
+        T (int): Number of epochs over which momentum increases.
+            Defaults to 500.
+
+    Returns:
+        tuple[float, float]: Learning rate and momentum for the
+            specified epoch.
+    """
+
+    # Calculate the exponentially decaying learning rate.
+    lr = eps0 * (f ** epoch)
+
+    # Increase momentum linearly during the first T epochs.
+    if epoch < T:
+        momentum = (
+            (1.0 - epoch / T) * p_i
+            + (epoch / T) * p_f
+        )
+    else:
+        # Keep momentum fixed at its final value after epoch T.
+        momentum = p_f
+
+    return float(lr), float(momentum)
+

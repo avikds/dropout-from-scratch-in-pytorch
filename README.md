@@ -17,6 +17,7 @@ python scaffold.py
 - [x] **5.** geometric_mean
 - [x] **6.** log_prob_gap
 - [x] **7.** max_norm_
+- [x] **8.** paper_schedule
 
 ---
 

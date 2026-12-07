@@ -19,6 +19,7 @@ python scaffold.py
 - [x] **7.** max_norm_
 - [x] **8.** paper_schedule
 - [x] **9.** momentum_step_
+- [x] **10.** train_dropout_net
 
 ---
 

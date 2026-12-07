@@ -462,3 +462,118 @@ def momentum_step_(params, velocities, lr, momentum):
             # Update the parameter using the new velocity.
             w.add_(v)
 
+# Step 10 - train_dropout_net
+def train_dropout_net(
+    model,
+    X,
+    y,
+    epochs,
+    eps0=10.0,
+    f=0.998,
+    T=500,
+    l=15.0,
+    batch_size=100,
+    seed=0
+):
+    """
+    Train a DropoutMLP using the original paper's training procedure.
+
+    The training procedure uses:
+        - Input and hidden-unit dropout.
+        - Minibatch stochastic gradient descent.
+        - An exponentially decaying learning rate.
+        - Linearly increasing momentum.
+        - The paper's custom momentum update.
+        - A max-norm constraint on hidden-layer weights.
+
+    Args:
+        model (DropoutMLP): Neural network to train.
+        X (torch.Tensor): Training inputs of shape (N, d).
+        y (torch.Tensor): Training labels of shape (N,).
+        epochs (int): Number of training epochs.
+        eps0 (float): Initial learning rate. Defaults to 10.0.
+        f (float): Learning-rate decay factor. Defaults to 0.998.
+        T (int): Number of epochs for the momentum schedule.
+            Defaults to 500.
+        l (float or None): Maximum squared L2 norm for hidden-layer
+            weight rows. Set to None to disable the constraint.
+        batch_size (int): Number of examples per minibatch.
+            Defaults to 100.
+        seed (int): Random seed for reproducible shuffling and dropout.
+            Defaults to 0.
+
+    Returns:
+        list[float]: Average training loss for each epoch.
+    """
+
+    # Create a seeded generator for reproducible shuffling and dropout.
+    g = torch.Generator().manual_seed(seed)
+
+    # Collect all model parameters.
+    params = list(model.parameters())
+
+    # Initialize one velocity tensor for each parameter.
+    velocities = [torch.zeros_like(p) for p in params]
+
+    # Store the average training loss of each epoch.
+    epoch_losses = []
+
+    # Iterate through the training epochs.
+    for epoch in range(epochs):
+
+        # Obtain the learning rate and momentum for the current epoch.
+        lr, momentum = paper_schedule(
+            epoch, eps0, f, 0.5, 0.99, T
+        )
+
+        # Enable dropout by placing the model in training mode.
+        model.train()
+
+        # Randomly shuffle the training examples using the same generator.
+        order = torch.randperm(len(X), generator=g)
+
+        # Accumulate the total loss for this epoch.
+        total_loss = 0.0
+
+        # Iterate through the shuffled data in minibatches.
+        for start in range(0, len(X), batch_size):
+
+            # Select the indices for the current minibatch.
+            idx = order[start:start + batch_size]
+
+            # Compute the minibatch loss using dropout.
+            loss = F.cross_entropy(
+                model(X[idx], generator=g),
+                y[idx]
+            )
+
+            # Clear gradients from the previous minibatch.
+            model.zero_grad()
+
+            # Compute gradients using backpropagation.
+            loss.backward()
+
+            # Update parameters and velocities using the paper's
+            # momentum-based optimization method.
+            momentum_step_(
+                params,
+                velocities,
+                lr,
+                momentum
+            )
+
+            # Apply the max-norm constraint when enabled.
+            if l is not None:
+                max_norm_(model, l)
+
+            # Accumulate the loss weighted by the minibatch size.
+            total_loss += loss.item() * len(idx)
+
+        # Calculate the average loss over all training examples.
+        average_loss = total_loss / len(X)
+
+        # Record the epoch's average training loss.
+        epoch_losses.append(average_loss)
+
+    return epoch_losses
+

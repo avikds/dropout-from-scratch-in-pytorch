@@ -692,3 +692,114 @@ def sampled_average_errors(model, X, y, n_samples=100, seed=0):
 
     return int(errors)
 
+# Step 13 - overfitting_experiment
+def overfitting_experiment(
+    X_train,
+    y_train,
+    X_test,
+    y_test,
+    hidden=400,
+    epochs=60,
+    eps0=2.0,
+    f=0.98,
+    seed=0
+):
+    """
+    Reproduce a small version of the original dropout paper's
+    MNIST overfitting experiment.
+
+    Three neural networks with identical architectures are trained:
+
+    1. standard:
+       No input dropout, no hidden dropout, and no max-norm constraint.
+
+    2. hidden dropout:
+       Hidden-unit dropout with probability 0.5 and a max-norm
+       constraint of 15.0.
+
+    3. hidden + input dropout:
+       Input dropout with probability 0.2, hidden-unit dropout
+       with probability 0.5, and a max-norm constraint of 15.0.
+
+    All networks use the same training data, learning-rate schedule,
+    momentum schedule, and random seed.
+
+    Args:
+        X_train (torch.Tensor): Training inputs of shape (N, 784).
+        y_train (torch.Tensor): Training labels of shape (N,).
+        X_test (torch.Tensor): Test inputs of shape (M, 784).
+        y_test (torch.Tensor): Test labels of shape (M,).
+        hidden (int): Number of units in each hidden layer.
+            Defaults to 400.
+        epochs (int): Number of training epochs. Defaults to 60.
+        eps0 (float): Initial learning rate. Defaults to 2.0.
+        f (float): Learning-rate decay factor. Defaults to 0.98.
+        seed (int): Random seed for reproducibility. Defaults to 0.
+
+    Returns:
+        dict: Results for the three experiments, where each entry
+        contains training errors, test errors, and the trained model.
+    """
+
+    # Define the three dropout configurations and their constraints.
+    configurations = [
+        ("standard", 0.0, 0.0, None),
+        ("hidden dropout", 0.0, 0.5, 15.0),
+        ("hidden + input dropout", 0.2, 0.5, 15.0),
+    ]
+
+    # Calculate the number of epochs for the momentum schedule.
+    T = max(epochs // 3, 1)
+
+    # Store the results of all three experiments.
+    results = {}
+
+    # Train each network using the same architecture and random seed.
+    for name, p_input, p_hidden, max_norm in configurations:
+
+        # Reset the random seed so all networks start with
+        # identical weight initialization.
+        torch.manual_seed(seed)
+
+        # Build the fully connected network.
+        model = DropoutMLP(
+            sizes=(784, hidden, hidden, 10),
+            p_input=p_input,
+            p_hidden=p_hidden
+        )
+
+        # Train the network using the paper's training procedure.
+        train_dropout_net(
+            model,
+            X_train,
+            y_train,
+            epochs,
+            eps0=eps0,
+            f=f,
+            T=T,
+            l=max_norm,
+            seed=seed
+        )
+
+        # Evaluate classification errors using the mean network.
+        train_errors = count_errors(
+            model,
+            X_train,
+            y_train
+        )
+
+        test_errors = count_errors(
+            model,
+            X_test,
+            y_test
+        )
+
+        # Save the errors and trained model for this configuration.
+        results[name] = {
+            "train_errors": train_errors,
+            "test_errors": test_errors,
+            "model": model
+        }
+
+    return results
+

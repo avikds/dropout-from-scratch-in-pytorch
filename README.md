@@ -22,6 +22,7 @@ python scaffold.py
 - [x] **10.** train_dropout_net
 - [x] **11.** count_errors
 - [x] **12.** sampled_average_errors
+- [x] **13.** overfitting_experiment
 
 ---
 
